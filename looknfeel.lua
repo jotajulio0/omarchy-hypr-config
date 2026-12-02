@@ -65,8 +65,61 @@ hl.config({
 
   general = {
     border_size = 1,
-    gaps_in = 2,
-    gaps_out = 2,
+    gaps_in = 1,
+    gaps_out = 1,
   },
 })
 -- <<< omaland managed block <<<
+
+local activeOpacity = 0.30
+local inactiveOpacity = 0.10
+local borderSize = 1
+
+local function alphaHex(opacity)
+  local value = math.max(0, math.min(1, opacity))
+  return string.format("%02x", math.floor(value * 255 + 0.5))
+end
+
+local function themeColor()
+  local home = os.getenv("HOME") or ""
+  local stateHome = os.getenv("XDG_STATE_HOME")
+  if not stateHome or stateHome == "" then
+    stateHome = home .. "/.local/state"
+  end
+
+  local file = io.open(stateHome .. "/omarchy/current/theme/colors.toml", "r")
+               or io.open(home .. "/.config/omarchy/current/theme/colors.toml", "r")
+
+  if file then
+    local content = file:read("*a")
+    file:close()
+    local hex = content:match('hyprland_active_border%s*=%s*"#?(%x%x%x%x%x%x)')
+             or content:match('hyprland_active_border%s*=%s*"rgba?%((%x%x%x%x%x%x)')
+             or content:match('accent%s*=%s*"#?(%x%x%x%x%x%x)')
+    if hex then
+      return hex
+    end
+  end
+  return "ffffff"
+end
+
+local activeColor = "rgba(" .. themeColor() .. alphaHex(activeOpacity) .. ")"
+local inactiveColor = "rgba(595959" .. alphaHex(inactiveOpacity) .. ")"
+
+hl.config({
+  general = {
+    border_size = borderSize,
+    col = {
+      active_border = activeColor,
+      inactive_border = inactiveColor,
+    },
+  },
+  group = {
+    col = {
+      border_active = activeColor,
+      border_inactive = inactiveColor,
+      border_locked_active = activeColor,
+      border_locked_inactive = inactiveColor,
+    },
+  },
+})
